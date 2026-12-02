@@ -1,23 +1,27 @@
-import { Directive, effect, Input, OnInit, TemplateRef, ViewContainerRef } from '@angular/core';
+import { Directive, effect, input, TemplateRef, ViewContainerRef } from '@angular/core';
 import { AuthService } from './services/auth-service';
-import { Permission } from './models/permission';
 
 @Directive({
-  selector: '[appHasPermissionDirective]'
+  selector: '[appHasPermission]', // <-- Mesmo nome usado no HTML com *
+  standalone: true
 })
 export class HasPermissionDirective {
-  @Input('appHasPermission') set permission(val: string) {
-    effect(() => {
-      const permissions = this.authService.permissions();
-      this.updateView(val, permissions);
-    });
-  }
+  // Usando input() como Signal (padrão moderno do Angular 20)
+  appHasPermission = input.required<string>();
 
   constructor(
     private templateRef: TemplateRef<any>,
     private viewContainer: ViewContainerRef,
     private authService: AuthService
-  ) { }
+  ) {
+    // O effect reage automaticamente sempre que a permissão ou o usuário mudar
+    effect(() => {
+      const requiredPermission = this.appHasPermission();
+      const currentPermissions = this.authService.permissions();
+      
+      this.updateView(requiredPermission, currentPermissions);
+    });
+  }
 
   private updateView(requiredPermission: string, currentPermissions: string[]) {
     this.viewContainer.clear();

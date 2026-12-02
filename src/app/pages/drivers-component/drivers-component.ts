@@ -17,6 +17,7 @@ import { firstValueFrom } from 'rxjs';
 import { Router } from '@angular/router';
 import { VehicleStateService } from '../../services/vehicle-state-service';
 import { NewWindow } from '../../directives/new-window';
+import { HasPermissionDirective } from '../../has-permission-directive';
 
 export interface Motorista {
   id: number;
@@ -32,7 +33,7 @@ export interface Motorista {
   imports: [
     CommonModule, MatTableModule, MatPaginatorModule, 
     MatSortModule, MatInputModule, MatFormFieldModule, 
-    MatButtonModule, MatIconModule, MatChipsModule
+    MatButtonModule, MatIconModule, MatChipsModule, HasPermissionDirective
   ],
   standalone: true,
   templateUrl: './drivers-component.html',
@@ -97,6 +98,7 @@ export class DriversComponent implements AfterViewInit {
     }
   }
   ngOnInit() {
+    console.log('ta vindo aqui');
     this.getDrivers();
   }
   openAddDriverDialog() {
