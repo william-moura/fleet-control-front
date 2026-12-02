@@ -19,6 +19,14 @@ export class AuthService {
   permissions = signal<string[]>(this.getPermissionsFromStorage());
   user = signal<User | null>(null);
 
+  constructor() {
+    window.addEventListener('storage', (event) => {
+      if (event.key === 'permissions') {
+        this.permissions.set(this.getPermissionsFromStorage());
+      }
+    });
+  }
+
   private getPermissionsFromStorage(): string[] {
     const p = localStorage.getItem('permissions');
     return p ? JSON.parse(p) : [];
