@@ -52,8 +52,8 @@ export class AddUpdateUsers {
     this.form = this.fb.group({
       name: ['', Validators.required],
       email: ['', [Validators.required, Validators.email]],
-      password: ['' ],
-      confirmPassword: [''],
+      password: ['' , [Validators.minLength(8)]],
+      confirmPassword: ['' , [Validators.minLength(8)]],
       role_id: ['', Validators.required],
       cpf: ['', [Validators.required, Validators.maxLength(14), this.validateCpf]],
     }, {
@@ -180,6 +180,14 @@ export class AddUpdateUsers {
     return null;
   }
   private vaidateForm() {
+    if (this.form.get('password')?.errors?.['minlength']) {
+      this.snackBar.open('A senha deve ter no mínimo 8 caracteres', 'Fechar', { duration: 3000 });
+      return;
+    }
+    if (this.form.get('confirmPassword')?.errors?.['minlength']) {
+      this.snackBar.open('A senha deve ter no mínimo 8 caracteres', 'Fechar', { duration: 3000 });
+      return;
+    }
     if (this.form.get('name')?.errors?.['required']) {
       this.snackBar.open('O campo Nome é obrigatório', 'Fechar', { duration: 3000 });
       return;
