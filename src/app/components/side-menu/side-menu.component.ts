@@ -7,7 +7,6 @@ import { NewWindow } from '../../directives/new-window';
 import { MenuItem } from '../../models/menu-item';
 import { MatIconModule } from '@angular/material/icon';
 import { MatExpansionModule } from '@angular/material/expansion';
-import { User } from '../../models/user';
 
 @Component({
   selector: 'app-side-menu',
@@ -22,82 +21,124 @@ export class SideMenuComponent {
   protected readonly routes = routes;
   protected filteredRoutes: Route[] = [];
   isOpen = signal<boolean>(false);
-  menuItems = signal<MenuItem[]>([]);
   searchTerm = signal<string>('');
   userName = signal<string | null>(null);
   userRole = signal<string | null>(null);
 
-  filteredMenuItems = computed<MenuItem[]>(() => {
-    const term = this.searchTerm().toLowerCase();
-    if (!term) return this.menuItems();
+  // Controla quais submenus estão abertos sem perder o estado quando o computed recalcula
+  private expandedGroups = signal<Record<string, boolean>>({});
 
-    return this.menuItems().map(item => {
-      if (!item.data.name) return null;
-      const matchesParent = item.data.name.toLowerCase().includes(term);
-      const filteredChildren = item.children?.filter(child => 
-        child.data.name.toLowerCase().includes(term)
-      ) || [];
+  // 1. Filtra as rotas reativamente pelas permissões do AuthService
+  menuItems = computed<MenuItem[]>(() => {
+    const userPermissions = this.authService.permissions();
+    const expandedState = this.expandedGroups();
 
-      if (matchesParent || filteredChildren.length > 0) {
+    return this.routes
+      .map((route): MenuItem | null => {
+        const data = (route.data as { icon: string; name: string; permission: string; display: boolean }) || {};
+        const groupKey = data.name || route.path || '';
+
+        // Caso 1: Item com submenus (Cadastros, Movimentação)
+        if (route.children && route.children.length > 0) {
+          const allowedChildren: MenuItem[] = route.children
+            .filter((child) => {
+              if (child.data?.['display'] === false) return false;
+              const perm = child.data?.['permission'];
+              return !perm || userPermissions.includes(perm);
+            })
+            .map((child) => ({
+              path: child.path,
+              title: (child.data?.['name'] as string) || '',
+              icon: (child.data?.['icon'] as string) || '',
+              data: (child.data as { icon: string; name: string; permission: string; display: boolean }) || {},
+            }));
+
+          // Se o usuário não tem permissão para nenhum filho, oculta o grupo inteiro
+          if (allowedChildren.length === 0) return null;
+
+          return {
+            path: route.path,
+            title: data.name || '',
+            icon: data.icon || '',
+            data,
+            expanded: !!expandedState[groupKey],
+            children: allowedChildren,
+          };
+        }
+
+        // Caso 2: Item simples (Dashboard, Relatórios, Welcome, etc.)
+        if (!data.display) return null;
+        if (data.permission && !userPermissions.includes(data.permission)) return null;
+
         return {
-          ...item,
-          expanded: true,
-          children: filteredChildren
-        } as MenuItem;
-      }
-      return null;
-    }).filter((item): item is MenuItem => item !== null);
+          path: route.path,
+          title: data.name || '',
+          icon: data.icon || '',
+          data,
+          children: [],
+        };
+      })
+      .filter((item): item is MenuItem => item !== null);
   });
 
-  constructor() {
-    this.menuItems.set(this.routes.map(route => ({
-      path: route.path,
-      title: route.data?.['name'] as string || '',
-      icon: route.data?.['icon'] as string || '',
-      data: route.data as { icon: string; name: string; permission: string; display: boolean; } || {},
-      children: route.children?.map(child => ({
-        path: child.path,
-        title: child.data?.['name'] as string || '',
-        icon: child.data?.['icon'] as string || '',
-        data: child.data as { icon: string; name: string; permission: string; display: boolean; } || {},
-      })) || [],
-    })));
-  }
-  // menuItems = computed<Route[]>(() => {
-  //   const userPermissions = this.authService.permissions();
+  // 2. Aplica o filtro de busca por texto em cima dos itens já permitidos
+  filteredMenuItems = computed<MenuItem[]>(() => {
+    const term = this.searchTerm().toLowerCase().trim();
+    if (!term) return this.menuItems();
 
-  //   return this.routes.filter(item => {
-  //     if (item.data?.['display'] === false) {
-  //       return false;
-  //     }
-  //     if (!item.data || !item.data['permission']) {
-  //       return true;
-  //     }
-  //     return userPermissions.includes(item.data['permission']);
-  //   });
-  // });
+    return this.menuItems()
+      .map((item) => {
+        if (!item.data?.name) return null;
+
+        const matchesParent = item.data.name.toLowerCase().includes(term);
+        const filteredChildren =
+          item.children?.filter((child) => child.data.name.toLowerCase().includes(term)) || [];
+
+        if (matchesParent || filteredChildren.length > 0) {
+          return {
+            ...item,
+            expanded: true,
+            children: matchesParent && filteredChildren.length === 0 ? item.children : filteredChildren,
+          } as MenuItem;
+        }
+        return null;
+      })
+      .filter((item): item is MenuItem => item !== null);
+  });
+
   toggleSidebar() {
     this.isCollapsed = !this.isCollapsed;
   }
+
   onLogout() {
     if (confirm('Deseja realmente sair do sistema?')) {
       this.authService.logout();
     }
   }
+
   newWindow(url: string) {
     const largura = Math.round(screen.width * 0.9);
     const altura = Math.round(screen.height * 0.9);
     const configuracoesJanela = `width=${largura},height=${altura},menubar=yes,toolbar=yes,location=yes,status=yes`;
-    window.open(url+'?sidebar=false', '_blank', configuracoesJanela);
+    window.open(url + '?sidebar=false', '_blank', configuracoesJanela);
   }
+
   toggleSubmenu(item: MenuItem): void {
-    item.expanded = !item.expanded;
+    const groupKey = item.data?.name || item.path || '';
+    if (!groupKey) return;
+
+    this.expandedGroups.update((state) => ({
+      ...state,
+      [groupKey]: !state[groupKey],
+    }));
   }
+
   filterRoutes(search: string) {
     this.searchTerm.set(search);
   }
+
   ngOnInit() {
     this.userName.set(localStorage.getItem('userName') as string);
-    this.userRole.set(localStorage.getItem('roles')?.replace(/[\[\]()"'`]/g, "") as string);
+    this.userRole.set(localStorage.getItem('roles')?.replace(/[\[\]()"'`]/g, '') as string);
   }
 }
