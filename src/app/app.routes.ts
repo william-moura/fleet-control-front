@@ -47,7 +47,7 @@ export const routes: Routes = [
             { path: 'supplier', component: SupplierComponent, data: { icon: 'local_shipping', name: 'Fornecedores' , permission: 'listar_fornecedores', display: true}, canActivate: [authGuard, roleGuard] },
             { path: 'users', component: Users, data: { icon: 'groups', name: 'Usuários' , permission: 'listar_usuarios', display: true}, canActivate: [authGuard, roleGuard] },
         ],
-        data: { icon: 'home', name: 'Cadastros', permission: 'acessar_dashboards'}, canActivate: [authGuard, roleGuard]
+        data: { icon: 'home', name: 'Cadastros'}
     },
     { path: 'dashboard', component: DashboardComponent, data: { icon: 'dashboard', name: 'Dashboard',  permission: 'acessar_dashboards', display: true}, canActivate: [authGuard, roleGuard] },    
     { 
