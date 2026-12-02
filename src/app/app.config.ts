@@ -26,7 +26,7 @@ export const MY_LUXON_FORMATS = {
   },
 };
 
-registerLocaleData(localePt);
+registerLocaleData(localePt,'pt-BR');
 
 export const appConfig: ApplicationConfig = {
   providers: [
