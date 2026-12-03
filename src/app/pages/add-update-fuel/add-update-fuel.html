@@ -58,11 +58,12 @@
                     [options$]="vehicles$()" 
                     [label]="'Veículo'" 
                     [valueKey]="'id'" 
-                    [displayKey]="'vehicleModel'" 
+                    [displayKey]="'vehiclePlateAndModel'" 
                     (click)="getVehicles()"
                     formControlName="vehicleId"
                   >
                   </app-async-select>
+                  
                   <app-async-select 
                     [options$]="drivers$()" 
                     [label]="'Motorista'" 
